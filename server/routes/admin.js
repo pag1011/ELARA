@@ -3,13 +3,12 @@ import { z } from 'zod';
 import Booking from '../models/Booking.js';
 import User from '../models/User.js';
 import Settings, { getSettings } from '../models/Settings.js';
-import { protect, adminOnly } from '../middleware/auth.js';
-import { nowIST, addDays } from '../utils/dates.js';
+import { protect, adminOnly, demoReadOnly } from '../middleware/auth.js';
 
 const router = Router();
 
 // Only authenticated administrators can access these routes.
-router.use(protect, adminOnly);
+router.use(protect, adminOnly, demoReadOnly);
 
 // Get bookings with optional status and date filters.
 router.get('/bookings', async (req, res, next) => {

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import Service from '../models/Service.js';
-import { protect, adminOnly } from '../middleware/auth.js';
+import { protect, adminOnly, demoReadOnly } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -40,7 +40,7 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // Only admins can create services.
-router.post('/', protect, adminOnly, async (req, res, next) => {
+router.post('/', protect, adminOnly, demoReadOnly, async (req, res, next) => {
   try {
     res.status(201).json(await Service.create(schema.parse(req.body)));
   } catch (e) {
@@ -49,7 +49,7 @@ router.post('/', protect, adminOnly, async (req, res, next) => {
 });
 
 // Update an existing service.
-router.put('/:id', protect, adminOnly, async (req, res, next) => {
+router.put('/:id', protect, adminOnly, demoReadOnly, async (req, res, next) => {
   try {
     const service = await Service.findByIdAndUpdate(
       req.params.id,
@@ -68,7 +68,7 @@ router.put('/:id', protect, adminOnly, async (req, res, next) => {
 });
 
 // Hide a service without breaking its existing bookings.
-router.delete('/:id', protect, adminOnly, async (req, res, next) => {
+router.delete('/:id', protect, adminOnly, demoReadOnly, async (req, res, next) => {
   try {
     await Service.findByIdAndUpdate(req.params.id, { isActive: false });
     res.json({ ok: true });

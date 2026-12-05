@@ -39,3 +39,17 @@ export function adminOnly(req, res, next) {
 
   next();
 }
+
+export function demoReadOnly(req, res, next) {
+  const isDemoReadOnly = process.env.DEMO_READONLY === 'true';
+
+  if (
+    isDemoReadOnly &&
+    req.user?.email === 'admin@elara.com' &&
+    req.method !== 'GET'
+  ) {
+    return res.status(403).json({ message: 'Demo admin is read-only' });
+  }
+
+  next();
+}
