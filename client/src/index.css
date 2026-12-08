@@ -31,3 +31,7 @@ body {
 .skeleton {
   @apply animate-pulse bg-white/10 rounded-2xl;
 }
+
+/* Dropdown (select) ke options dark theme mein saaf dikhein */
+select { color-scheme: dark; }
+select option { background-color: #0f172a; color: #f1f5f9; }

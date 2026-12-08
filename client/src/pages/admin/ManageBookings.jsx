@@ -90,7 +90,7 @@ export default function ManageBookings() {
 
                 <td className='p-3'>
                   <select
-                    className='input !py-1'
+                    className='input py-1!'
                     value={b.status}
                     onChange={(e) => change(b._id, e.target.value)}
                   >

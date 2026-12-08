@@ -66,23 +66,25 @@ export default function Login() {
           </button>
         </form>
 
-        <div className='grid grid-cols-2 gap-2 mt-4'>
-          <button
-            className='btn glass text-sm'
-            disabled={busy}
-            onClick={() => go('admin@elara.com', 'Admin@123')}
+        {demo && (
+          <div className='grid grid-cols-2 gap-2 mt-4'>
+            <button className='btn glass text-sm' 
+              disabled={busy} 
+              onClick={() => go('admin@elara.com', 'Admin@123')
+            }
           >
-            Try demo admin
-          </button>
+          Try demo admin
+            </button>
 
-          <button
-            className='btn glass text-sm'
-            disabled={busy}
-            onClick={() => go('customer@elara.com', 'Demo@123')}
-          >
+            <button
+              className='btn glass text-sm'
+              disabled={busy}
+              onClick={() => go('customer@elara.com', 'Demo@123')}
+            >
             Try demo customer
-          </button>
-        </div>
+            </button>
+          </div>
+)}
 
         <p className='text-sm text-slate-400 mt-5'>
           New here?{' '}

@@ -1,6 +1,10 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
+// Demo accounts (portfolio ke liye). Ye emails seed.js ke emails se match hone chahiye.
+export const demoAdminEmail = () => (process.env.DEMO_ADMIN_EMAIL || 'admin@elara.com').toLowerCase();
+export const demoCustomerEmail = () => (process.env.DEMO_CUSTOMER_EMAIL || 'customer@elara.com').toLowerCase();
+
 export async function protect(req, res, next) {
   const header = req.headers.authorization;
 
@@ -10,10 +14,7 @@ export async function protect(req, res, next) {
   }
 
   try {
-    const { id } = jwt.verify(
-      header.split(' ')[1],
-      process.env.JWT_SECRET
-    );
+    const { id } = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
 
     // Exclude the password before attaching user details to the request.
     const user = await User.findById(id).select('-password');
@@ -25,27 +26,19 @@ export async function protect(req, res, next) {
     req.user = user;
     next();
   } catch {
-    return res.status(401).json({
-      message: 'Session expired. Please login again',
-    });
+    return res.status(401).json({ message: 'Session expired. Please login again' });
   }
 }
 
 export function adminOnly(req, res, next) {
-  // Only authenticated users with the admin role can continue.
   if (req.user?.role !== 'admin') {
     return res.status(403).json({ message: 'Admin access only' });
   }
 
-  next();
-}
-
-export function demoReadOnly(req, res, next) {
-  const isDemoReadOnly = process.env.DEMO_READONLY === 'true';
-
+  // Portfolio demo: demo admin sirf dekh sakta hai (DEMO_READONLY=true hone par).
   if (
-    isDemoReadOnly &&
-    req.user?.email === 'admin@elara.com' &&
+    process.env.DEMO_READONLY === 'true' &&
+    req.user.email === demoAdminEmail() &&
     req.method !== 'GET'
   ) {
     return res.status(403).json({ message: 'Demo admin is read-only' });

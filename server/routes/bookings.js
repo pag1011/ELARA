@@ -3,7 +3,7 @@ import { z } from 'zod';
 import Booking from '../models/Booking.js';
 import Service from '../models/Service.js';
 import { getSettings } from '../models/Settings.js';
-import { protect } from '../middleware/auth.js';
+import { protect, demoCustomerEmail } from '../middleware/auth.js';
 import { generateSlots, toMin } from '../utils/slots.js';
 import { nowIST, isValidDate } from '../utils/dates.js';
 import { sendBookingEmail } from '../utils/sendEmail.js';
@@ -43,14 +43,24 @@ router.post('/', async (req, res, next) => {
       (date === now.date && toMin(startTime) <= now.minutes);
 
     // Reject slots that are invalid, in the past, or on a closed day.
-    if (
-      !validSlot ||
-      inPast ||
-      settings.closedDays.includes(weekday)
-    ) {
-      return res.status(400).json({
-        message: 'This slot is not available',
+    if (!validSlot || inPast || settings.closedDays.includes(weekday)) {
+      return res.status(400).json({ message: 'This slot is not available' });
+    }
+
+    // Demo customer can hold only a few upcoming bookings, so the demo cannot be filled up.
+    if (req.user.email === demoCustomerEmail()) {
+      const open = await Booking.countDocuments({
+        user: req.user._id,
+        isActive: true,
+        status: 'confirmed',
+        date: { $gte: now.date },
       });
+
+      if (open >= 5) {
+        return res.status(403).json({
+          message: 'Demo account can hold up to 5 upcoming bookings. Cancel one to book again.',
+        });
+      }
     }
 
     let booking;
@@ -101,19 +111,12 @@ router.patch('/:id/cancel', async (req, res, next) => {
   try {
     const booking = await Booking.findById(req.params.id);
 
-    if (
-      !booking ||
-      String(booking.user) !== String(req.user._id)
-    ) {
-      return res.status(404).json({
-        message: 'Booking not found',
-      });
+    if (!booking || String(booking.user) !== String(req.user._id)) {
+      return res.status(404).json({ message: 'Booking not found' });
     }
 
     if (booking.status !== 'confirmed') {
-      return res.status(400).json({
-        message: 'Only confirmed bookings can be cancelled',
-      });
+      return res.status(400).json({ message: 'Only confirmed bookings can be cancelled' });
     }
 
     booking.status = 'cancelled';

@@ -3,12 +3,13 @@ import { z } from 'zod';
 import Booking from '../models/Booking.js';
 import User from '../models/User.js';
 import Settings, { getSettings } from '../models/Settings.js';
-import { protect, adminOnly, demoReadOnly } from '../middleware/auth.js';
+import { protect, adminOnly } from '../middleware/auth.js';
+import { nowIST, addDays } from '../utils/dates.js';
 
 const router = Router();
 
 // Only authenticated administrators can access these routes.
-router.use(protect, adminOnly, demoReadOnly);
+router.use(protect, adminOnly);
 
 // Get bookings with optional status and date filters.
 router.get('/bookings', async (req, res, next) => {
@@ -40,9 +41,7 @@ router.patch('/bookings/:id/status', async (req, res, next) => {
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
-      return res.status(404).json({
-        message: 'Booking not found',
-      });
+      return res.status(404).json({ message: 'Booking not found' });
     }
 
     booking.status = status;
@@ -53,9 +52,7 @@ router.patch('/bookings/:id/status', async (req, res, next) => {
     } catch (err) {
       // Prevent reactivating a slot that another booking already occupies.
       if (err.code === 11000) {
-        return res.status(409).json({
-          message: 'Another booking already uses this slot',
-        });
+        return res.status(409).json({ message: 'Another booking already uses this slot' });
       }
 
       throw err;
@@ -76,13 +73,7 @@ router.get('/stats', async (req, res, next) => {
 
     const [totals] = await Booking.aggregate([
       { $match: active },
-      {
-        $group: {
-          _id: null,
-          bookings: { $sum: 1 },
-          revenue: { $sum: '$price' },
-        },
-      },
+      { $group: { _id: null, bookings: { $sum: 1 }, revenue: { $sum: '$price' } } },
     ]);
 
     const upcoming = await Booking.countDocuments({
@@ -90,20 +81,12 @@ router.get('/stats', async (req, res, next) => {
       date: { $gte: today },
     });
 
-    const customers = await User.countDocuments({
-      role: 'customer',
-    });
+    const customers = await User.countDocuments({ role: 'customer' });
 
     // Build daily booking and revenue data for the last 14 days.
     const perDay = await Booking.aggregate([
       { $match: { ...active, date: { $gte: from } } },
-      {
-        $group: {
-          _id: '$date',
-          bookings: { $sum: 1 },
-          revenue: { $sum: '$price' },
-        },
-      },
+      { $group: { _id: '$date', bookings: { $sum: 1 }, revenue: { $sum: '$price' } } },
     ]);
 
     const map = new Map(perDay.map((day) => [day._id, day]));
@@ -125,22 +108,9 @@ router.get('/stats', async (req, res, next) => {
       { $group: { _id: '$service', count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $limit: 5 },
-      {
-        $lookup: {
-          from: 'services',
-          localField: '_id',
-          foreignField: '_id',
-          as: 's',
-        },
-      },
+      { $lookup: { from: 'services', localField: '_id', foreignField: '_id', as: 's' } },
       { $unwind: '$s' },
-      {
-        $project: {
-          _id: 0,
-          name: '$s.name',
-          count: 1,
-        },
-      },
+      { $project: { _id: 0, name: '$s.name', count: 1 } },
     ]);
 
     res.json({
@@ -172,20 +142,12 @@ router.put('/settings', async (req, res, next) => {
       openTime: z.string(),
       closeTime: z.string(),
       slotLengthMins: z.coerce.number().int().min(15),
-      closedDays: z.array(
-        z.number().int().min(0).max(6)
-      ),
+      closedDays: z.array(z.number().int().min(0).max(6)),
     }).parse(req.body);
 
     const settings = await getSettings();
 
-    res.json(
-      await Settings.findByIdAndUpdate(
-        settings._id,
-        data,
-        { new: true }
-      )
-    );
+    res.json(await Settings.findByIdAndUpdate(settings._id, data, { new: true }));
   } catch (e) {
     next(e);
   }
