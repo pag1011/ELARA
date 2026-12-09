@@ -10,6 +10,7 @@ import serviceRoutes from './routes/services.js';
 import slotRoutes from './routes/slots.js';
 import bookingRoutes from './routes/bookings.js';
 import adminRoutes from './routes/admin.js';
+import paymentRoutes from './routes/payments.js';
 
 import errorHandler from './middleware/error.js';
 
@@ -46,6 +47,7 @@ app.use(
 app.use('/api/services', serviceRoutes);
 app.use('/api/slots', slotRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Handle errors after all routes.

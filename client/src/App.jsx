@@ -10,6 +10,7 @@ import MyBookings from './pages/MyBookings';
 import Dashboard from './pages/admin/Dashboard';
 import ManageServices from './pages/admin/ManageServices';
 import ManageBookings from './pages/admin/ManageBookings';
+import ManageSettings from './pages/admin/ManageSettings';
 
 // Wrap admin pages with role-based access protection.
 const admin = (el) => <ProtectedRoute role='admin'>{el}</ProtectedRoute>;
@@ -43,6 +44,7 @@ export default function App() {
           <Route path='/admin' element={admin(<Dashboard />)} />
           <Route path='/admin/services' element={admin(<ManageServices />)} />
           <Route path='/admin/bookings' element={admin(<ManageBookings />)} />
+          <Route path='/admin/settings' element={admin(<ManageSettings />)} />
         </Routes>
       </main>
     </>

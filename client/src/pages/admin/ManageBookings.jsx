@@ -59,6 +59,7 @@ export default function ManageBookings() {
               <th className='p-3'>Service</th>
               <th className='p-3'>When</th>
               <th className='p-3'>Amount</th>
+              <th className='p-3'>Payment</th>
               <th className='p-3'>Status</th>
             </tr>
           </thead>
@@ -66,7 +67,7 @@ export default function ManageBookings() {
           <tbody>
             {list === null && (
               <tr>
-                <td className='p-3' colSpan={5}>
+                <td className='p-3' colSpan={6}>
                   Loading...
                 </td>
               </tr>
@@ -92,6 +93,7 @@ export default function ManageBookings() {
                 </td>
 
                 <td className='p-3'>₹{b.price}</td>
+                <td className='p-3'>{b.paymentStatus || 'unpaid'}</td>
 
                 <td className='p-3'>
                   <select

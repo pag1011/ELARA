@@ -21,6 +21,19 @@ const bookingSchema = new mongoose.Schema(
     },
     price: { type: Number, required: true },
     isActive: { type: Boolean, default: true },
+
+    // Store payment status and Razorpay transaction identifiers.
+    paymentStatus: {
+      type: String,
+      enum: ['unpaid', 'paid'],
+      default: 'unpaid',
+    },
+    razorpayOrderId: {
+      type: String,
+    },
+    razorpayPaymentId: {
+      type: String,
+    },
   },
   { timestamps: true }
 );
