@@ -16,7 +16,7 @@ export default function Navbar() {
       <div className='max-w-6xl mx-auto flex items-center justify-between px-4 py-3'>
         <Link
           to='/'
-          className='font-extrabold text-lg bg-gradient-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent'
+          className='font-extrabold text-lg bg-linear-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent'
         >
           ELARA
         </Link>

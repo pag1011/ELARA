@@ -7,11 +7,16 @@ export default function ManageBookings() {
   const [list, setList] = useState(null);
   const [status, setStatus] = useState('');
 
-  // Fetch bookings and apply the selected status filter.
+  // Fetch bookings, apply the selected status filter, and handle API errors.
   const load = () =>
     api.get('/admin/bookings', {
       params: status ? { status } : {},
-    }).then((r) => setList(r.data));
+    })
+    .then((r) => setList(r.data))
+    .catch((e) => {
+      setList([]);
+      toast.error(errMsg(e));
+    });
 
   useEffect(() => {
     load();

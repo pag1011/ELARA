@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { errMsg } from '../api/axios';
+import PasswordInput from '../components/PasswordInput';
 
 export default function Login() {
   const { login } = useAuth();
@@ -50,9 +51,7 @@ export default function Login() {
             required
           />
 
-          <input
-            className='input'
-            type='password'
+          <PasswordInput
             placeholder='Password'
             value={form.password}
             onChange={(e) =>

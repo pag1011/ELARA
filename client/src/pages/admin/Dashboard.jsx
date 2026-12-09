@@ -11,7 +11,7 @@ import {
   BarChart,
   Bar,
 } from 'recharts';
-import api from '../../api/axios';
+import api, { errMsg } from '../../api/axios';
 import AdminTabs from './AdminTabs';
 
 // Animate dashboard numbers when their values change.
@@ -48,15 +48,19 @@ const tip = {
 
 export default function Dashboard() {
   const [d, setD] = useState(null);
+  const [err, setErr] = useState('');
 
-  // Fetch dashboard statistics from the backend.
+  // Fetch dashboard statistics and handle API errors.
   useEffect(() => {
-    api.get('/admin/stats').then((r) => setD(r.data));
+    api.get('/admin/stats')
+      .then((r) => setD(r.data))
+      .catch((e) => setErr(errMsg(e)));
   }, []);
 
   return (
     <div className='max-w-6xl mx-auto px-4 py-10'>
       <AdminTabs />
+      {err && <p className='text-rose-300 mb-4'>{err}</p>}
 
       {!d ? (
         <div className='grid md:grid-cols-4 gap-4'>
