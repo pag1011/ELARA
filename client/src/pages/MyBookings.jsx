@@ -94,7 +94,7 @@ export default function MyBookings() {
                 </button>
               )}
 
-              {b.status === 'confirmed' && (
+              {b.status === 'confirmed' && b.paymentStatus !== 'paid' && (
                 <button className='text-sm text-rose-300 hover:underline' onClick={() => cancel(b._id)}>
                   Cancel
                 </button>

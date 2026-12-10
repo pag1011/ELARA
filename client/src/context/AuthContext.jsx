@@ -5,18 +5,16 @@ import api from '../api/axios';
 const AuthContext = createContext(null);
 
 // Custom hook to access authentication context.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
+  // Start in the loading state only when a saved token has to be checked.
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')));
   // Restore the logged-in user when the application starts.
   useEffect(() => {
-    if (!localStorage.getItem('token')) {
-      setLoading(false);
-      return;
-    }
+    if (!localStorage.getItem('token')) return;
 
     api.get('/auth/me')
       .then((r) => setUser(r.data.user))

@@ -6,6 +6,7 @@ import User from './models/User.js';
 import Service from './models/Service.js';
 import Booking from './models/Booking.js';
 import Settings from './models/Settings.js';
+import DateOverride from './models/DateOverride.js';
 
 import { nowIST, addDays } from './utils/dates.js';
 
@@ -18,9 +19,17 @@ await Promise.all([
   Service.deleteMany(),
   Booking.deleteMany(),
   Settings.deleteMany(),
+  DateOverride.deleteMany(),
 ]);
 
 await Settings.create({});
+
+// One sample holiday so the admin calendar looks alive in the demo.
+await DateOverride.create({
+  date: addDays(nowIST().date, 12),
+  type: 'closed',
+  reason: 'Maintenance day',
+});
 
 // Create demo admin and customer accounts with hashed passwords.
 const [admin, customer] = await User.create([

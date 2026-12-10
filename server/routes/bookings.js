@@ -34,7 +34,7 @@ router.post('/', async (req, res, next) => {
     const now = nowIST();
 
     const override = await DateOverride.findOne({ date });
-    const dateStatus = dayStatus(date, settings.closedDays, override);
+    const dateStatus = dayStatus(date, settings, override);
 
     const validSlot = generateSlots(
       settings.openTime,
@@ -122,6 +122,13 @@ router.patch('/:id/cancel', async (req, res, next) => {
 
     if (booking.status !== 'confirmed') {
       return res.status(400).json({ message: 'Only confirmed bookings can be cancelled' });
+    }
+
+    // A paid booking needs a refund, which the business handles manually.
+    if (booking.paymentStatus === 'paid') {
+      return res.status(400).json({
+        message: 'Paid bookings cannot be cancelled online. Please contact the business for a refund.',
+      });
     }
 
     booking.status = 'cancelled';

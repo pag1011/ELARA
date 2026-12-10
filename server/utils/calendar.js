@@ -8,16 +8,27 @@ export function isValidMonth(month) {
   return m >= 1 && m <= 12;
 }
 
-export function dayStatus(date, closedDays, override) {
+export function dayStatus(date, settings, override) {
   if (override) {
-    return { open: override.type === 'open', source: 'special', reason: override.reason || '' };
+    return {
+      open: override.type === 'open',
+      closed: override.type === 'closed',
+      source: 'special',
+      reason: override.reason || '',
+    };
   }
 
-  const weeklyOff = closedDays.includes(weekdayOf(date));
-  return { open: !weeklyOff, source: weeklyOff ? 'weekly' : 'regular', reason: '' };
+  const weeklyOff = settings.closedDays.includes(weekdayOf(date));
+
+  return {
+    open: !weeklyOff,
+    closed: weeklyOff,
+    source: weeklyOff ? 'weekly' : 'regular',
+    reason: '',
+  };
 }
 
-export function buildMonth(month, closedDays, overrides, bookingCounts) {
+export function buildMonth(month, settings, overrides, bookingCounts) {
   const [year, mon] = month.split('-').map(Number);
   const totalDays = new Date(Date.UTC(year, mon, 0)).getUTCDate();
   const overrideMap = new Map(overrides.map((o) => [o.date, o]));
@@ -27,7 +38,7 @@ export function buildMonth(month, closedDays, overrides, bookingCounts) {
     return {
       date,
       weekday: weekdayOf(date),
-      ...dayStatus(date, closedDays, overrideMap.get(date)),
+      ...dayStatus(date, settings, overrideMap.get(date)),
       bookings: bookingCounts.get(date) || 0,
     };
   });

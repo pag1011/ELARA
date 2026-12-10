@@ -3,6 +3,8 @@ import Booking from '../models/Booking.js';
 import { getSettings } from '../models/Settings.js';
 import { generateSlots, toMin } from '../utils/slots.js';
 import { nowIST, isValidDate } from '../utils/dates.js';
+import DateOverride from '../models/DateOverride.js';
+import { dayStatus } from '../utils/calendar.js';
 
 const router = Router();
 
@@ -21,9 +23,20 @@ router.get('/', async (req, res, next) => {
     const now = nowIST();
     const weekday = new Date(date + 'T00:00:00Z').getUTCDay();
 
-    // Return no slots for past dates or weekly closing days.
-    if (date < now.date || settings.closedDays.includes(weekday)) {
+    // Check past dates and calendar date overrides.
+    if (date < now.date) {
       return res.json({ closed: true, slots: [] });
+    }
+
+    const override = await DateOverride.findOne({ date });
+    const status = dayStatus(date, settings, override);
+
+    if (status.closed) {
+      return res.json({
+        closed: true,
+        reason: status.reason || '',
+        slots: [],
+      });
     }
 
     // Collect already booked times for the selected date.

@@ -24,20 +24,26 @@ export default function Book() {
       .catch(() => navigate('/services'));
   }, [id, navigate]);
 
-  // Fetch available time slots for the selected date.
-  const loadSlots = () =>
-    api.get('/slots', { params: { date } }).then((r) => {
+  // Fetch available time slots for a date.
+  const loadSlots = (d) =>
+    api.get('/slots', { params: { date: d } }).then((r) => {
       setSlots(r.data.slots);
       setClosed(r.data.closed);
       setClosedReason(r.data.reason || '');
     });
 
+  // Reload the slots whenever the selected date changes.
   useEffect(() => {
+    loadSlots(date).catch((e) => toast.error(errMsg(e)));
+  }, [date]);
+
+  // Change the date and clear the previous selection.
+  const changeDate = (value) => {
+    if (!value) return;
+    setDate(value);
     setTime('');
     setSlots(null);
-    loadSlots().catch((e) => toast.error(errMsg(e)));
-    // Reload slots whenever the selected date changes.
-  }, [date]); // eslint-disable-line
+  };
 
   // Confirm the booking and handle API errors.
   const confirm = async () => {
@@ -55,7 +61,7 @@ export default function Book() {
     } catch (e) {
       toast.error(errMsg(e));
       setTime('');
-      loadSlots();
+      loadSlots(date);
     } finally {
       setBusy(false);
     }
@@ -87,7 +93,7 @@ export default function Book() {
           type='date'
           min={today}
           value={date}
-          onChange={(e) => e.target.value && setDate(e.target.value)}
+          onChange={(e) => changeDate(e.target.value)}
         />
 
         <p className='mt-6 mb-2 text-sm text-slate-300'>
@@ -102,26 +108,22 @@ export default function Book() {
           </p>
         )}
 
+        {!closed && slots !== null && (
         <div className='grid grid-cols-3 sm:grid-cols-4 gap-2'>
-          {slots?.map((s) => (
+          {slots.map((s) => (
             <button
               key={s.time}
               disabled={!s.available}
               onClick={() => setTime(s.time)}
               className={`rounded-xl py-2 text-sm border transition ${
-                time === s.time
-                  ? 'bg-violet-500 border-violet-400'
-                  : 'border-white/10 bg-white/5'
+              time === s.time ? 'bg-violet-500 border-violet-400' : 'border-white/10 bg-white/5'
               } ${
-                s.available
-                  ? 'hover:border-violet-400'
-                  : 'opacity-30 line-through cursor-not-allowed'
-              }`}
-            >
+              s.available ? 'hover:border-violet-400' : 'opacity-30 line-through cursor-not-allowed'}`} >
               {s.time}
             </button>
           ))}
         </div>
+        )}
 
         <button
           className='btn btn-primary w-full mt-8'

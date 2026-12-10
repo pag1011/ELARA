@@ -156,7 +156,7 @@ router.get('/calendar', async (req, res, next) => {
     ]);
 
     const countMap = new Map(counts.map((c) => [c._id, c.count]));
-    const { days, summary } = buildMonth(month, settings.closedDays, overrides, countMap);
+    const { days, summary } = buildMonth(month, settings, overrides, countMap);
 
     res.json({
       month,
@@ -192,7 +192,7 @@ router.put('/calendar/day', async (req, res, next) => {
     }
 
     const override = await DateOverride.findOne({ date });
-    const status = dayStatus(date, settings.closedDays, override);
+    const status = dayStatus(date, settings, override);
     const bookings = await Booking.countDocuments({ date, status: { $ne: 'cancelled' } });
 
     res.json({ date, ...status, bookings });
