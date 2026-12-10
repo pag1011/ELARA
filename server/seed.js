@@ -29,11 +29,13 @@ const [admin, customer] = await User.create([
     email: 'admin@elara.com',
     password: await bcrypt.hash('Admin@123', 10),
     role: 'admin',
+    isDemo: true,
   },
   {
     name: 'Demo Customer',
     email: 'customer@elara.com',
     password: await bcrypt.hash('Demo@123', 10),
+    isDemo: true,
   },
 ]);
 

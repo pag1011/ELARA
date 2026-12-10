@@ -7,6 +7,8 @@ import { protect, demoCustomerEmail } from '../middleware/auth.js';
 import { generateSlots, toMin } from '../utils/slots.js';
 import { nowIST, isValidDate } from '../utils/dates.js';
 import { sendBookingEmail } from '../utils/sendEmail.js';
+import DateOverride from '../models/DateOverride.js';
+import { dayStatus } from '../utils/calendar.js';
 
 const router = Router();
 
@@ -30,7 +32,9 @@ router.post('/', async (req, res, next) => {
 
     const settings = await getSettings();
     const now = nowIST();
-    const weekday = new Date(date + 'T00:00:00Z').getUTCDay();
+
+    const override = await DateOverride.findOne({ date });
+    const dateStatus = dayStatus(date, settings.closedDays, override);
 
     const validSlot = generateSlots(
       settings.openTime,
@@ -43,8 +47,9 @@ router.post('/', async (req, res, next) => {
       (date === now.date && toMin(startTime) <= now.minutes);
 
     // Reject slots that are invalid, in the past, or on a closed day.
-    if (!validSlot || inPast || settings.closedDays.includes(weekday)) {
-      return res.status(400).json({ message: 'This slot is not available' });
+    if (!validSlot || inPast || !dateStatus.open) {
+      return res.status(400).json({
+        message: dateStatus.reason ? `This date is closed (${dateStatus.reason})`: 'This slot is not available',});
     }
 
     // Demo customer can hold only a few upcoming bookings, so the demo cannot be filled up.

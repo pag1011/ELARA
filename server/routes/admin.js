@@ -4,7 +4,9 @@ import Booking from '../models/Booking.js';
 import User from '../models/User.js';
 import Settings, { getSettings } from '../models/Settings.js';
 import { protect, adminOnly } from '../middleware/auth.js';
-import { nowIST, addDays } from '../utils/dates.js';
+import { nowIST, addDays, isValidDate } from '../utils/dates.js';
+import DateOverride from '../models/DateOverride.js';
+import { buildMonth, dayStatus, isValidMonth, weekdayOf } from '../utils/calendar.js';
 
 const router = Router();
 
@@ -121,6 +123,79 @@ router.get('/stats', async (req, res, next) => {
       series,
       popular,
     });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Calendar for one month: status of every day, booking counts, summary and upcoming closures.
+router.get('/calendar', async (req, res, next) => {
+  try {
+    const { month } = req.query;
+
+    if (!isValidMonth(month)) {
+      return res.status(400).json({ message: 'Valid month (YYYY-MM) required' });
+    }
+
+    const [year, monthNumber] = month.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+
+    const from = `${month}-01`;
+    const to = `${month}-${String(lastDay).padStart(2, '0')}`;
+
+    const [settings, overrides, counts, upcoming] = await Promise.all([
+      getSettings(),
+      DateOverride.find({ date: { $gte: from, $lte: to } }),
+      Booking.aggregate([
+        { $match: { date: { $gte: from, $lte: to }, status: { $ne: 'cancelled' } } },
+        { $group: { _id: '$date', count: { $sum: 1 } } },
+      ]),
+      DateOverride.find({ type: 'closed', date: { $gte: nowIST().date } })
+        .sort({ date: 1 })
+        .limit(5),
+    ]);
+
+    const countMap = new Map(counts.map((c) => [c._id, c.count]));
+    const { days, summary } = buildMonth(month, settings.closedDays, overrides, countMap);
+
+    res.json({
+      month,
+      days,
+      summary,
+      upcoming: upcoming.map((u) => ({ date: u.date, reason: u.reason })),
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Open or close one date. Opening a normal day or closing a weekly off day removes the override.
+router.put('/calendar/day', async (req, res, next) => {
+  try {
+    const { date, open, reason } = z.object({
+      date: z.string().refine(isValidDate, 'Invalid date'),
+      open: z.boolean(),
+      reason: z.string().trim().max(80).default(''),
+    }).parse(req.body);
+
+    const settings = await getSettings();
+    const normallyOpen = !settings.closedDays.includes(weekdayOf(date));
+
+    if (open === normallyOpen) {
+      await DateOverride.deleteOne({ date });
+    } else {
+      await DateOverride.updateOne(
+        { date },
+        { type: open ? 'open' : 'closed', reason },
+        { upsert: true }
+      );
+    }
+
+    const override = await DateOverride.findOne({ date });
+    const status = dayStatus(date, settings.closedDays, override);
+    const bookings = await Booking.countDocuments({ date, status: { $ne: 'cancelled' } });
+
+    res.json({ date, ...status, bookings });
   } catch (e) {
     next(e);
   }

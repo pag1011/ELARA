@@ -13,6 +13,7 @@ export default function Book() {
   const [date, setDate] = useState(today);
   const [slots, setSlots] = useState(null);
   const [closed, setClosed] = useState(false);
+  const [closedReason, setClosedReason] = useState('');
   const [time, setTime] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -28,6 +29,7 @@ export default function Book() {
     api.get('/slots', { params: { date } }).then((r) => {
       setSlots(r.data.slots);
       setClosed(r.data.closed);
+      setClosedReason(r.data.reason || '');
     });
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export default function Book() {
 
         {closed && (
           <p className='text-amber-300 text-sm'>
-            We are closed on this day. Please pick another date.
+            {closedReason ? `We are closed: ${closedReason}. Please pick another date.` : 'We are closed on this day. Please pick another date.'}
           </p>
         )}
 

@@ -35,10 +35,10 @@ export function adminOnly(req, res, next) {
     return res.status(403).json({ message: 'Admin access only' });
   }
 
-  // Portfolio demo: demo admin sirf dekh sakta hai (DEMO_READONLY=true hone par).
+  // Demo Admin is only for READ (If DEMO_READONLY=true).
   if (
     process.env.DEMO_READONLY === 'true' &&
-    req.user.email === demoAdminEmail() &&
+    req.user.isDemo === true &&
     req.method !== 'GET'
   ) {
     return res.status(403).json({ message: 'Demo admin is read-only' });
